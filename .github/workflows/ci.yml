@@ -15,6 +15,20 @@ jobs:
                 image: redis:7-alpine
                 ports:
                     - 6379:6379
+            
+            postgres:
+                image: postgres:15-alpine
+                env:
+                    POSTGRES_USER: streamhub
+                    POSTGRES_PASSWORD: streamhub
+                    POSTGRES_DB: streamhub
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 5
 
         steps:
             - name: Checkout code
@@ -24,6 +38,17 @@ jobs:
               uses: actions/setup-go@v5
               with: 
                 go-version: '1.23'
+
+            - name: Install goose
+              run: go install github.com/pressly/goose/v3/cmd/goose@latest
+            
+            - name: Run migrations
+              run: goose -dir migrations postgres "postgres://streamhub:streamhub@localhost:5432/streamhub" up
+                
+            - name: Seed test data
+              run: |
+                    sudo apt-get install -y postgresql-client
+                    PGPASSWORD=streamhub psql -h localhost -U streamhub -d streamhub -c "INSERT INTO videos (title, genre, duration_minutes) VALUES ('Inception', 'Sci-Fi', 148);"
             
             - name: Build
               run: go build -v ./...

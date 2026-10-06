@@ -60,6 +60,7 @@ func catalogHandler(w http.ResponseWriter, r *http.Request) {
 
 	cached, err := rdb.Get(ctx, "catalog").Result()
 	if err == nil {
+		log.Printf("Retrieving data from cache")
 		w.Write([]byte(cached))
 		return
 	}
@@ -79,7 +80,7 @@ func catalogHandler(w http.ResponseWriter, r *http.Request) {
 
 func main() {
 	var err error
-	dbPool, err = pgxpool.New(ctx, "postgres://strteamhub:streamhub@localhost:5432/streamhub")
+	dbPool, err = pgxpool.New(ctx, "postgres://streamhub:streamhub@localhost:5432/streamhub")
 	if err != nil {
 		log.Fatalf("Unabnle to connect to database: %v", err)
 	}
